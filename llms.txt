@@ -1,0 +1,35 @@
+# Counterparty Risk Check – OFAC, LEI Parent & Audit Receipt
+
+> Sanctions and exclusion screening for vendors and counterparties, by Good Works Studio. Checks OFAC SDN, UN Consolidated Sanctions, and HHS-OIG LEIE, and screens the company's GLEIF direct and ultimate parent. Returns CLEAR, REVIEW, HIGH_RISK, or INCOMPLETE, a 0–100 risk score, match evidence, and an archive-ready Markdown compliance receipt.
+
+## Who it is for
+
+Compliance, KYB, procurement, and vendor-onboarding teams, and AI agents that need a clear verdict plus a receipt they can file.
+
+## Problem it solves
+
+A manual or OFAC-only name check looks at one list, can miss a sanctioned parent company, often leaves no audit trail, and can look like "no match" if a list fails to load. This Actor returns one verdict across three official lists plus parent screening, with a receipt, and fails closed without charging the company check if a required list cannot be loaded.
+
+## Links
+
+- Apify Store: https://apify.com/goodworksstudio/counterparty-risk-check-sanctions-lei-exclusions
+- Apify MCP, pinned to this Actor: https://mcp.apify.com?tools=goodworksstudio/counterparty-risk-check-sanctions-lei-exclusions
+- Publisher: Good Works Studio
+
+## Pricing
+
+Pay per event. $0.005 per run plus $0.025 per company screened.
+100 vendor screenings = $2.51 ($0.005 run start + $0.025 × 100).
+No subscription. If a required official list cannot be loaded, the result is INCOMPLETE and the company check is not charged. No API key is required for sanctions, exclusion, and LEI parent screening.
+
+## Inputs
+
+Provide companyName, or companies as a list of names or { name, country } objects. Optional: country (ISO-2), includeParentWalk (default true), maxItems (1–200). Optional litigation search runs only with the caller's own CourtListener token and is off by default.
+
+## Outputs
+
+One row per company: query, country, screenedAtUtc, status, riskVerdict, riskScore, verdictReasons, sanctionsHits, exclusionHits, leiMatch, parentHierarchy, parentHits, sourcesChecked, and complianceReceiptMarkdown.
+
+## Verified example
+
+From a verified run on December 27, 2026: Google LLC returned CLEAR, risk score 0, with GLEIF direct and ultimate parent Alphabet Inc., and 0 matches across 104,959 loaded official records (OFAC SDN 19,635, UN 1,008, HHS-OIG LEIE 84,316). Bank Mellat returned HIGH_RISK, risk score 80, with one OFAC SDN match (BANK MELLAT, ID 25019).

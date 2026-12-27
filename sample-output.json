@@ -1,0 +1,153 @@
+[
+  {
+    "query": "Google LLC",
+    "country": "US",
+    "screenedAtUtc": "2026-12-27T14:19:11.608Z",
+    "status": "complete",
+    "riskVerdict": "CLEAR",
+    "riskScore": 0,
+    "verdictReasons": [
+      "0 matches across OFAC SDN, UN Consolidated Sanctions, HHS-OIG LEIE (direct & parent); active GLEIF LEI resolved."
+    ],
+    "failedSources": [],
+    "sanctionsHits": [],
+    "exclusionHits": [],
+    "leiMatch": {
+      "lei": "7ZW8QJWVPR4P1J1KQY45",
+      "legalName": "GOOGLE LLC",
+      "status": "ACTIVE",
+      "registrationStatus": "ISSUED",
+      "jurisdiction": "US-DE",
+      "country": "US",
+      "city": "WILMINGTON",
+      "nextRenewalDate": "2027-05-16T21:42:00Z"
+    },
+    "parentHierarchy": {
+      "directParent": {
+        "lei": "5493006MHB84DD0ZWV18",
+        "legalName": "ALPHABET INC.",
+        "country": "US",
+        "status": "ACTIVE"
+      },
+      "ultimateParent": {
+        "lei": "5493006MHB84DD0ZWV18",
+        "legalName": "ALPHABET INC.",
+        "country": "US",
+        "status": "ACTIVE"
+      }
+    },
+    "parentHits": [],
+    "courtCases": [],
+    "sourcesChecked": [
+      {
+        "source": "OFAC_SDN",
+        "status": "ok",
+        "recordsLoaded": 19635,
+        "snapshotDate": "Fri, 18 Dec 2026 16:32:31 GMT",
+        "sourceUrl": "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.CSV"
+      },
+      {
+        "source": "UN_CONSOLIDATED_SANCTIONS",
+        "status": "ok",
+        "recordsLoaded": 1008,
+        "snapshotDate": "2026-12-27T00:00:07.723Z",
+        "sourceUrl": "https://scsanctions.un.org/resources/xml/en/consolidated.xml"
+      },
+      {
+        "source": "HHS_OIG_LEIE",
+        "status": "ok",
+        "recordsLoaded": 84316,
+        "snapshotDate": "Thu, 10 Dec 2026 14:38:09 GMT",
+        "sourceUrl": "https://oig.hhs.gov/exclusions/downloadables/UPDATED.csv"
+      },
+      {
+        "source": "GLEIF_LEI",
+        "status": "ok",
+        "sourceUrl": "https://api.gleif.org/api/v1/lei-records"
+      },
+      {
+        "source": "GLEIF_PARENT_WALK",
+        "status": "ok",
+        "sourceUrl": "https://api.gleif.org/api/v1/lei-records"
+      },
+      {
+        "source": "COURTLISTENER_V4",
+        "status": "disabled",
+        "sourceUrl": "https://www.courtlistener.com/api/rest/v4/search/"
+      }
+    ],
+    "disclaimer": "Screening evidence from public government/registry feeds only; not a legal or compliance verdict.",
+    "complianceReceiptMarkdown": "# Counterparty Compliance Screening Receipt\n\n- **Screened Entity:** Google LLC\n- **Country Input:** US\n- **Screened At (UTC):** 2026-12-27T14:19:11.608Z\n- **Screening Status:** COMPLETE\n- **Risk Verdict:** **CLEAR**\n- **Risk Score:** 0 / 100\n\n## Verdict Reasons\n- 0 matches across OFAC SDN, UN Consolidated Sanctions, HHS-OIG LEIE (direct & parent); active GLEIF LEI resolved.\n\n## GLEIF LEI & Corporate Parent Hierarchy\n- **LEI:** 7ZW8QJWVPR4P1J1KQY45 (GOOGLE LLC)\n- **Entity Status / Registration:** ACTIVE / ISSUED\n- **Jurisdiction / Location:** US-DE (WILMINGTON, US)\n- **Direct Parent (GLEIF):** ALPHABET INC. (LEI: 5493006MHB84DD0ZWV18, US)\n- **Ultimate Parent (GLEIF):** ALPHABET INC. (LEI: 5493006MHB84DD0ZWV18, US)\n\n## Official Lists Screened\n| Source | Status | Records Loaded | Snapshot / Last-Modified | Source URL |\n| --- | --- | ---: | --- | --- |\n| OFAC_SDN | ok | 19635 | Fri, 18 Dec 2026 16:32:31 GMT | https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.CSV |\n| UN_CONSOLIDATED_SANCTIONS | ok | 1008 | 2026-12-27T00:00:07.723Z | https://scsanctions.un.org/resources/xml/en/consolidated.xml |\n| HHS_OIG_LEIE | ok | 84316 | Thu, 10 Dec 2026 14:38:09 GMT | https://oig.hhs.gov/exclusions/downloadables/UPDATED.csv |\n| GLEIF_LEI | ok | - | - | https://api.gleif.org/api/v1/lei-records |\n| GLEIF_PARENT_WALK | ok | - | - | https://api.gleif.org/api/v1/lei-records |\n| COURTLISTENER_V4 | disabled | - | - | https://www.courtlistener.com/api/rest/v4/search/ |\n\n## Match Evidence\n- **0 matches** across 104,959 loaded official records (direct entity + resolved GLEIF parent entities).\n\n> _Screening evidence from public government/registry feeds only; not a legal or compliance verdict._"
+  },
+  {
+    "query": "Bank Mellat",
+    "country": "IR",
+    "screenedAtUtc": "2026-12-27T14:19:12.623Z",
+    "status": "complete",
+    "riskVerdict": "HIGH_RISK",
+    "riskScore": 80,
+    "verdictReasons": [
+      "OFAC SDN match (1 hit(s), top score 1.00)",
+      "No GLEIF LEI record resolved (informational)"
+    ],
+    "failedSources": [],
+    "sanctionsHits": [
+      {
+        "source": "OFAC_SDN",
+        "score": 1,
+        "id": "25019",
+        "name": "BANK MELLAT",
+        "type": null,
+        "program": "IRAN] [SDGT] [IFSR"
+      }
+    ],
+    "exclusionHits": [],
+    "leiMatch": null,
+    "parentHierarchy": {
+      "directParent": null,
+      "ultimateParent": null
+    },
+    "parentHits": [],
+    "courtCases": [],
+    "sourcesChecked": [
+      {
+        "source": "OFAC_SDN",
+        "status": "ok",
+        "recordsLoaded": 19635,
+        "snapshotDate": "Fri, 18 Dec 2026 16:32:31 GMT",
+        "sourceUrl": "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.CSV"
+      },
+      {
+        "source": "UN_CONSOLIDATED_SANCTIONS",
+        "status": "ok",
+        "recordsLoaded": 1008,
+        "snapshotDate": "2026-12-27T00:00:07.723Z",
+        "sourceUrl": "https://scsanctions.un.org/resources/xml/en/consolidated.xml"
+      },
+      {
+        "source": "HHS_OIG_LEIE",
+        "status": "ok",
+        "recordsLoaded": 84316,
+        "snapshotDate": "Thu, 10 Dec 2026 14:38:09 GMT",
+        "sourceUrl": "https://oig.hhs.gov/exclusions/downloadables/UPDATED.csv"
+      },
+      {
+        "source": "GLEIF_LEI",
+        "status": "ok",
+        "sourceUrl": "https://api.gleif.org/api/v1/lei-records"
+      },
+      {
+        "source": "GLEIF_PARENT_WALK",
+        "status": "no_lei",
+        "sourceUrl": "https://api.gleif.org/api/v1/lei-records"
+      },
+      {
+        "source": "COURTLISTENER_V4",
+        "status": "disabled",
+        "sourceUrl": "https://www.courtlistener.com/api/rest/v4/search/"
+      }
+    ],
+    "disclaimer": "Screening evidence from public government/registry feeds only; not a legal or compliance verdict.",
+    "complianceReceiptMarkdown": "# Counterparty Compliance Screening Receipt\n\n- **Screened Entity:** Bank Mellat\n- **Country Input:** IR\n- **Screened At (UTC):** 2026-12-27T14:19:12.623Z\n- **Screening Status:** COMPLETE\n- **Risk Verdict:** **HIGH_RISK**\n- **Risk Score:** 80 / 100\n\n## Verdict Reasons\n- OFAC SDN match (1 hit(s), top score 1.00)\n- No GLEIF LEI record resolved (informational)\n\n## GLEIF LEI & Corporate Parent Hierarchy\n- No GLEIF LEI record matched.\n\n## Official Lists Screened\n| Source | Status | Records Loaded | Snapshot / Last-Modified | Source URL |\n| --- | --- | ---: | --- | --- |\n| OFAC_SDN | ok | 19635 | Fri, 18 Dec 2026 16:32:31 GMT | https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.CSV |\n| UN_CONSOLIDATED_SANCTIONS | ok | 1008 | 2026-12-27T00:00:07.723Z | https://scsanctions.un.org/resources/xml/en/consolidated.xml |\n| HHS_OIG_LEIE | ok | 84316 | Thu, 10 Dec 2026 14:38:09 GMT | https://oig.hhs.gov/exclusions/downloadables/UPDATED.csv |\n| GLEIF_LEI | ok | - | - | https://api.gleif.org/api/v1/lei-records |\n| GLEIF_PARENT_WALK | no_lei | - | - | https://api.gleif.org/api/v1/lei-records |\n| COURTLISTENER_V4 | disabled | - | - | https://www.courtlistener.com/api/rest/v4/search/ |\n\n## Match Evidence\n### Direct Sanctions Hits\n- [OFAC_SDN] **BANK MELLAT** (ID: 25019, Program: IRAN] [SDGT] [IFSR, Match Score: 1)\n\n> _Screening evidence from public government/registry feeds only; not a legal or compliance verdict._"
+  }
+]

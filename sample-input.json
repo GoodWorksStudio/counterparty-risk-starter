@@ -1,0 +1,14 @@
+{
+  "companies": [
+    {
+      "name": "Google LLC",
+      "country": "US"
+    },
+    {
+      "name": "Bank Mellat",
+      "country": "IR"
+    }
+  ],
+  "includeParentWalk": true,
+  "includeCourtCases": false
+}
