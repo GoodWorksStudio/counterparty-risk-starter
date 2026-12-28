@@ -1,11 +1,11 @@
 {
-  "name": "Good Works Studio - Counterparty Risk Check Alert",
+  "name": "Counterparty Risk Check Audit Log and Slack Alert",
   "nodes": [
     {
       "parameters": {
-        "content": "## Counterparty Risk Check alert\n\nBy **Good Works Studio**. Screen companies with the Apify Actor **Counterparty Risk Check – OFAC, LEI Parent & Audit Receipt**, then alert Slack or email when the verdict is not CLEAR.\n\nThe Actor checks OFAC, UN, and HHS-OIG exclusions, plus GLEIF direct and ultimate parents, and returns CLEAR, REVIEW, HIGH_RISK, or INCOMPLETE with an archive-ready compliance receipt.\n\n### Setup\n1. Open **Run Counterparty Risk Check** and select the credential **Apify Bearer Auth** (Header Auth). Set the header name to `Authorization` and the value to `Bearer` plus your own Apify API token. Do not paste the token into a node field.\n2. Connect Slack on **Slack Alert** and/or email on **Email Alert**. Replace `YOUR_SLACK_CHANNEL_ID` and `compliance@example.com`. Disable the alert node you do not use.\n3. Use **Manual Trigger** to test the prefilled Google LLC and Bank Mellat input.\n4. A webhook POST to path `counterparty-risk-check` can send its own `companyName` or `companies` body.\n\n### Required credentials\n- Apify Header Auth (`httpHeaderAuth`), named **Apify Bearer Auth**\n- Slack and/or SMTP email, for the alert you keep\n\n### Expected output\nEach screened company returns a risk verdict and a compliance receipt. If the verdict is not CLEAR, the workflow sends the receipt to Slack and/or email. If a required list cannot load, the verdict is INCOMPLETE and the company check is not charged.\n\nPrice: $0.005 per run plus $0.025 per company screened. 100 screenings = $2.51.\nStore: https://apify.com/goodworksstudio/counterparty-risk-check-sanctions-lei-exclusions",
-        "height": 680,
-        "width": 480,
+        "content": "## Counterparty Risk Check Audit Log and Slack Alert\n\nBy **Good Works Studio**. Start from **Manual Trigger** or a **Webhook** POST, screen companies with the Apify Actor **Counterparty Risk Check \u2013 OFAC, LEI Parent & Audit Receipt**, flatten the risk verdict, parent hierarchy, and audit receipt, append every screened company to Google Sheets, and alert Slack when the verdict is not CLEAR.\n\nVerdicts are CLEAR, REVIEW, HIGH_RISK, or INCOMPLETE. REVIEW, HIGH_RISK, and INCOMPLETE are treated as flagged.\n\n### Setup\n1. Open **Run Counterparty Risk Check** and select or create a Header Auth credential named **Apify Bearer Auth** (`Authorization: Bearer YOUR_APIFY_TOKEN`).\n2. Open **Google Sheets Append Audit Receipt**, connect Google Sheets, and set your Spreadsheet ID. Header columns: `companyName, country, riskVerdict, riskScore, lei, leiLegalName, directParentName, directParentLei, ultimateParentName, ultimateParentLei, sanctionsHitCount, exclusionHitCount, parentHitCount, screenedAtUtc, screeningStatus, auditReceipt`.\n3. Open **Slack Alert on Flagged Counterparty**, connect Slack, and pick your compliance channel.\n4. Use **Manual Trigger** to test the prefilled Google LLC and Bank Mellat input. A webhook POST to path `counterparty-risk-check` can send its own `companyName` or `companies` body.\n\nPrice: $0.005 per run plus $0.025 per company screened. 100 screenings = $2.51.\nActor: https://apify.com/goodworksstudio/counterparty-risk-check-sanctions-lei-exclusions\nStarter repo: https://github.com/GoodWorksStudio/counterparty-risk-starter",
+        "height": 640,
+        "width": 500,
         "color": 5
       },
       "id": "a1cp-note",
@@ -14,7 +14,7 @@
       "typeVersion": 1,
       "position": [
         -560,
-        -360
+        -340
       ]
     },
     {
@@ -84,17 +84,76 @@
     },
     {
       "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const items = $input.all();\nreturn items.map((item) => {\n  const row = item.json || {};\n  const parents = row.parentHierarchy || {};\n  const direct = parents.directParent || {};\n  const ultimate = parents.ultimateParent || {};\n  const lei = row.leiMatch || {};\n  const verdict = String(row.riskVerdict || 'INCOMPLETE').toUpperCase();\n  return {\n    json: {\n      companyName: row.query || row.companyName || '',\n      country: row.country || '',\n      riskVerdict: verdict,\n      riskScore: row.riskScore ?? '',\n      lei: lei.lei || '',\n      leiLegalName: lei.legalName || '',\n      directParentName: direct.legalName || '',\n      directParentLei: direct.lei || '',\n      ultimateParentName: ultimate.legalName || '',\n      ultimateParentLei: ultimate.lei || '',\n      sanctionsHitCount: Array.isArray(row.sanctionsHits) ? row.sanctionsHits.length : 0,\n      exclusionHitCount: Array.isArray(row.exclusionHits) ? row.exclusionHits.length : 0,\n      parentHitCount: Array.isArray(row.parentHits) ? row.parentHits.length : 0,\n      screenedAtUtc: row.screenedAtUtc || '',\n      screeningStatus: row.status || '',\n      auditReceipt: row.complianceReceiptMarkdown || '',\n      flagged: verdict !== 'CLEAR',\n    },\n  };\n});"
+      },
+      "id": "a1cp-code",
+      "name": "Normalize Risk Parent and Receipt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        540,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "companyName": "={{ $json.companyName }}",
+            "country": "={{ $json.country }}",
+            "riskVerdict": "={{ $json.riskVerdict }}",
+            "riskScore": "={{ $json.riskScore }}",
+            "lei": "={{ $json.lei }}",
+            "leiLegalName": "={{ $json.leiLegalName }}",
+            "directParentName": "={{ $json.directParentName }}",
+            "directParentLei": "={{ $json.directParentLei }}",
+            "ultimateParentName": "={{ $json.ultimateParentName }}",
+            "ultimateParentLei": "={{ $json.ultimateParentLei }}",
+            "sanctionsHitCount": "={{ $json.sanctionsHitCount }}",
+            "exclusionHitCount": "={{ $json.exclusionHitCount }}",
+            "parentHitCount": "={{ $json.parentHitCount }}",
+            "screenedAtUtc": "={{ $json.screenedAtUtc }}",
+            "screeningStatus": "={{ $json.screeningStatus }}",
+            "auditReceipt": "={{ $json.auditReceipt }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "a1cp-sheets",
+      "name": "Google Sheets Append Audit Receipt",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        800,
+        -140
+      ]
+    },
+    {
+      "parameters": {
         "conditions": {
           "options": {
             "caseSensitive": true,
             "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
+            "typeValidation": "loose"
           },
           "conditions": [
             {
-              "id": "a1cp-cond",
-              "leftValue": "={{ $json.riskVerdict }}",
+              "id": "cond-not-clear",
+              "leftValue": "={{ String($json.riskVerdict || 'INCOMPLETE').toUpperCase() }}",
               "rightValue": "CLEAR",
               "operator": {
                 "type": "string",
@@ -107,12 +166,12 @@
         "options": {}
       },
       "id": "a1cp-if",
-      "name": "IF riskVerdict != CLEAR",
+      "name": "Filter HIGH_RISK REVIEW or Non-CLEAR",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        560,
-        0
+        800,
+        120
       ]
     },
     {
@@ -123,32 +182,15 @@
           "value": "YOUR_SLACK_CHANNEL_ID",
           "mode": "id"
         },
-        "text": "=Counterparty {{ $json.query }} is {{ $json.riskVerdict }}\n\n{{ $json.complianceReceiptMarkdown }}",
+        "text": "={{ `*Flagged counterparty:* ${$json.companyName} (${$json.country || 'n/a'})\\n*Verdict:* ${$json.riskVerdict}\\n*Direct parent:* ${$json.directParentName || 'n/a'}\\n*Ultimate parent:* ${$json.ultimateParentName || 'n/a'}\\n*Screened:* ${$json.screenedAtUtc || 'n/a'}\\n${$json.auditReceipt || ''}` }}",
         "otherOptions": {}
       },
       "id": "a1cp-slack",
-      "name": "Slack Alert",
+      "name": "Slack Alert on Flagged Counterparty",
       "type": "n8n-nodes-base.slack",
-      "typeVersion": 2.3,
+      "typeVersion": 2.2,
       "position": [
-        860,
-        -120
-      ]
-    },
-    {
-      "parameters": {
-        "sendTo": "compliance@example.com",
-        "subject": "=Counterparty {{ $json.query }}: {{ $json.riskVerdict }}",
-        "emailType": "text",
-        "message": "={{ $json.complianceReceiptMarkdown }}",
-        "options": {}
-      },
-      "id": "a1cp-email",
-      "name": "Email Alert",
-      "type": "n8n-nodes-base.emailSend",
-      "typeVersion": 2.1,
-      "position": [
-        860,
+        1080,
         120
       ]
     }
@@ -180,23 +222,34 @@
       "main": [
         [
           {
-            "node": "IF riskVerdict != CLEAR",
+            "node": "Normalize Risk Parent and Receipt",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "IF riskVerdict != CLEAR": {
+    "Normalize Risk Parent and Receipt": {
       "main": [
         [
           {
-            "node": "Slack Alert",
+            "node": "Google Sheets Append Audit Receipt",
             "type": "main",
             "index": 0
           },
           {
-            "node": "Email Alert",
+            "node": "Filter HIGH_RISK REVIEW or Non-CLEAR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter HIGH_RISK REVIEW or Non-CLEAR": {
+      "main": [
+        [
+          {
+            "node": "Slack Alert on Flagged Counterparty",
             "type": "main",
             "index": 0
           }

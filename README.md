@@ -135,7 +135,7 @@ Full dataset rows are in `sample-output.json`.
 - `sample-output.json` — dataset rows, including `complianceReceiptMarkdown`
 - `sample-output.csv` — the same verified rows as flat columns
 - `llms.txt` — short factual summary for AI search and assistants
-- `n8n-workflow.json` — import into n8n: Manual Trigger or Webhook → Counterparty Risk Check → IF `riskVerdict != CLEAR` → Slack and email alert with the receipt
+- `n8n-workflow.json` — import into n8n: Manual Trigger or Webhook → Counterparty Risk Check → normalize risk, parent, and audit receipt → Google Sheets audit log, and Slack when the verdict is not CLEAR
 - `make-blueprint-guide.md` — 3-step Make.com setup
 - `mcp-config.json` — Apify MCP config pinned to this Actor
 
@@ -143,7 +143,7 @@ Full dataset rows are in `sample-output.json`.
 
 1. Import `n8n-workflow.json`. The sticky note on the canvas repeats this setup.
 2. In **Run Counterparty Risk Check**, choose credential type Header Auth and select or create **Apify Bearer Auth**. Set the header name to `Authorization` and the value to `Bearer` followed by your own Apify API token. Do not paste the token into a node parameter.
-3. Connect Slack and/or email. Replace the Slack channel and the alert email address. You can disable the alert node you do not use.
+3. Connect Google Sheets on **Google Sheets Append Audit Receipt** and Slack on **Slack Alert on Flagged Counterparty**. The sheet stores every screened company. Slack fires when the verdict is REVIEW, HIGH_RISK, INCOMPLETE, or otherwise not CLEAR.
 4. Use **Manual Trigger** to test the prefilled Google LLC / Bank Mellat input. A webhook POST can send its own `companyName` or `companies` body.
 
 ## MCP
