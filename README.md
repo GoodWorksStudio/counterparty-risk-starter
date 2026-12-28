@@ -1,5 +1,7 @@
 # Counterparty Risk Check – starter kit
 
+![Demo: Counterparty Risk Check, CLEAR vs HIGH_RISK](https://raw.githubusercontent.com/GoodWorksStudio/counterparty-risk-starter/main/demo.gif)
+
 By **Good Works Studio**.
 
 This starter kit calls the Apify Actor **Counterparty Risk Check – OFAC, LEI Parent & Audit Receipt** and alerts Slack or email when a company is not `CLEAR`.
