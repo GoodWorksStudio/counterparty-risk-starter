@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Counterparty Risk Check Audit Log and Slack Alert\n\nBy **Good Works Studio**. Start from **Manual Trigger** or a **Webhook** POST, screen companies with the Apify Actor **Counterparty Risk Check \u2013 OFAC, LEI Parent & Audit Receipt**, flatten the risk verdict, parent hierarchy, and audit receipt, append every screened company to Google Sheets, and alert Slack when the verdict is not CLEAR.\n\nVerdicts are CLEAR, REVIEW, HIGH_RISK, or INCOMPLETE. REVIEW, HIGH_RISK, and INCOMPLETE are treated as flagged.\n\n### Setup\n1. Open **Run Counterparty Risk Check** and select or create a Header Auth credential named **Apify Bearer Auth** (`Authorization: Bearer YOUR_APIFY_TOKEN`).\n2. Open **Google Sheets Append Audit Receipt**, connect Google Sheets, and set your Spreadsheet ID. Header columns: `companyName, country, riskVerdict, riskScore, lei, leiLegalName, directParentName, directParentLei, ultimateParentName, ultimateParentLei, sanctionsHitCount, exclusionHitCount, parentHitCount, screenedAtUtc, screeningStatus, auditReceipt`.\n3. Open **Slack Alert on Flagged Counterparty**, connect Slack, and pick your compliance channel.\n4. Use **Manual Trigger** to test the prefilled Google LLC and Bank Mellat input. A webhook POST to path `counterparty-risk-check` can send its own `companyName` or `companies` body.\n\nPrice: $0.005 per run plus $0.025 per company screened. 100 screenings = $2.51.\nActor: https://apify.com/goodworksstudio/counterparty-risk-check-sanctions-lei-exclusions\nStarter repo: https://github.com/GoodWorksStudio/counterparty-risk-starter",
+        "content": "## Counterparty Risk Check Audit Log and Slack Alert\n\nBy **Good Works Studio**. Start from **Manual Trigger** or a **Webhook** POST, screen companies with the Apify Actor **Counterparty Risk Check – OFAC, LEI Parent & Audit Receipt**, flatten the risk verdict, parent hierarchy, and audit receipt, append every screened company to Google Sheets, and alert Slack when the verdict is not CLEAR.\n\nVerdicts are CLEAR, REVIEW, HIGH_RISK, or INCOMPLETE. REVIEW, HIGH_RISK, and INCOMPLETE are treated as flagged.\n\n### Setup\n1. Open **Run Counterparty Risk Check** and select or create a Header Auth credential named **Apify Bearer Auth** (`Authorization: Bearer YOUR_APIFY_TOKEN`).\n2. Open **Google Sheets Append Audit Receipt**, connect Google Sheets, and set your Spreadsheet ID. Header columns: `companyName, country, riskVerdict, riskScore, lei, leiLegalName, directParentName, directParentLei, ultimateParentName, ultimateParentLei, sanctionsHitCount, exclusionHitCount, parentHitCount, screenedAtUtc, screeningStatus, auditReceipt`.\n3. Open **Slack Alert on Flagged Counterparty**, connect Slack, and pick your compliance channel.\n4. Use **Manual Trigger** to test the prefilled Google LLC and Bank Mellat input. A webhook POST to path `counterparty-risk-check` can send its own `companyName` or `companies` body.\n\nPrice: $0.005 per run plus $0.025 per company screened. 100 screenings = $2.51.\nActor: https://apify.com/goodworksstudio/counterparty-risk-check-sanctions-lei-exclusions\nStarter repo: https://github.com/GoodWorksStudio/counterparty-risk-starter",
         "height": 640,
         "width": 500,
         "color": 5
@@ -192,6 +192,38 @@
       "position": [
         1080,
         120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## The business problem this solves\n\nBefore you pay, ship, or sign with a new vendor, customer, or partner, someone has to check whether that company (or its parent) is on a sanctions or exclusion list. Doing that by hand across OFAC, UN, and HHS-OIG lists is slow, and a missed hit can become a compliance problem.\n\nThis workflow turns that check into a repeatable vendor and counterparty onboarding step:\n\n- **Compliance and finance teams** screen new vendors before onboarding or payment.\n- **Agencies and consultancies** screen clients before signing.\n- **Ops teams** keep a dated audit log in Google Sheets for later review.\n\nEvery screened company gets a verdict (CLEAR, REVIEW, HIGH_RISK, or INCOMPLETE), its LEI and parent hierarchy, and an archive-ready audit receipt. Flagged companies ping Slack so a person reviews them before money moves.\n\nScreening evidence comes from public government and registry feeds. It supports your review; it is not a legal or compliance verdict.",
+        "height": 520,
+        "width": 520,
+        "color": 4
+      },
+      "id": "a1cp-note-problem",
+      "name": "Business problem and who it helps",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1120,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## What lands in your Google Sheet and Slack\n\n**Google Sheets audit log (one row per screened company):**\n- `companyName`, `country` - who was screened\n- `riskVerdict` - CLEAR, REVIEW, HIGH_RISK, or INCOMPLETE\n- `riskScore` - 0-100 screening score\n- `lei`, `leiLegalName` - matched legal entity\n- `directParentName`, `directParentLei`, `ultimateParentName`, `ultimateParentLei` - parent hierarchy\n- `sanctionsHitCount`, `exclusionHitCount`, `parentHitCount` - where hits were found\n- `screenedAtUtc`, `screeningStatus` - when and whether screening completed\n- `auditReceipt` - archive-ready compliance receipt\n\n**Slack alert (only when the verdict is not CLEAR):** company, country, verdict, direct and ultimate parent, screening time, and the audit receipt.\n\nTip: add the header row above to Sheet1 before the first run.",
+        "height": 560,
+        "width": 520,
+        "color": 6
+      },
+      "id": "a1cp-note-output",
+      "name": "Output columns",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1120,
+        220
       ]
     }
   ],
