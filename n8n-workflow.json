@@ -1,145 +1,263 @@
 {
-  "name": "Counterparty Risk Check Audit Log and Slack Alert",
+  "name": "Screen vendors against sanctions lists, log every result and alert on new or changed flags",
   "nodes": [
     {
-      "parameters": {
-        "content": "## Counterparty Risk Check Audit Log and Slack Alert\n\nBy **Good Works Studio**. Start from **Manual Trigger** or a **Webhook** POST, screen companies with the Apify Actor **Counterparty Risk Check – OFAC, LEI Parent & Audit Receipt**, flatten the risk verdict, parent hierarchy, and audit receipt, append every screened company to Google Sheets, and alert Slack when the verdict is not CLEAR.\n\nVerdicts are CLEAR, REVIEW, HIGH_RISK, or INCOMPLETE. REVIEW, HIGH_RISK, and INCOMPLETE are treated as flagged.\n\n### Setup\n1. Open **Run Counterparty Risk Check** and select or create a Header Auth credential named **Apify Bearer Auth** (`Authorization: Bearer YOUR_APIFY_TOKEN`).\n2. Open **Google Sheets Append Audit Receipt**, connect Google Sheets, and set your Spreadsheet ID. Header columns: `companyName, country, riskVerdict, riskScore, lei, leiLegalName, directParentName, directParentLei, ultimateParentName, ultimateParentLei, sanctionsHitCount, exclusionHitCount, parentHitCount, screenedAtUtc, screeningStatus, auditReceipt`.\n3. Open **Slack Alert on Flagged Counterparty**, connect Slack, and pick your compliance channel.\n4. Use **Manual Trigger** to test the prefilled Google LLC and Bank Mellat input. A webhook POST to path `counterparty-risk-check` can send its own `companyName` or `companies` body.\n\nPrice: $0.005 per run plus $0.025 per company screened. 100 screenings = $2.51.\nActor: https://apify.com/goodworksstudio/counterparty-risk-check-sanctions-lei-exclusions\nStarter repo: https://github.com/GoodWorksStudio/counterparty-risk-starter",
-        "height": 640,
-        "width": 500,
-        "color": 5
-      },
-      "id": "a1cp-note",
-      "name": "Setup and expected output",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        -560,
-        -340
-      ]
-    },
-    {
       "parameters": {},
-      "id": "a1cp-manual",
-      "name": "Manual Trigger",
+      "id": "35c22931-c528-4643-b3c9-f134cec312cb",
+      "name": "Dry run with sample data (no accounts)",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
         0,
-        -120
+        -240
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "f694fcfc-944b-4128-b4c1-90ea222f8cd9",
+      "name": "Screen the vendor list now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "1b9f9553-d074-4f93-a27e-04e8c600a830",
+      "name": "Re-screen every Monday",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        120
       ]
     },
     {
       "parameters": {
         "httpMethod": "POST",
-        "path": "counterparty-risk-check",
-        "responseMode": "onReceived",
+        "path": "counterparty-screening",
+        "responseMode": "lastNode",
         "options": {}
       },
-      "id": "a1cp-webhook",
-      "name": "Webhook",
+      "id": "5a40cb8d-3ccd-4a63-bf38-2df28029ec21",
+      "name": "Vendor submitted by webhook",
       "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
+      "typeVersion": 2.3,
       "position": [
         0,
-        120
+        300
       ],
-      "webhookId": "counterparty-risk-check"
+      "webhookId": "c0ffee00-1111-4222-8333-444455556666"
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "https://api.apify.com/v2/acts/goodworksstudio~counterparty-risk-check-sanctions-lei-exclusions/run-sync-get-dataset-items?memory=512",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
+        "assignments": {
+          "assignments": [
             {
-              "name": "Content-Type",
-              "value": "application/json"
+              "id": "ee59a582-1d5f-4b76-9e2e-e851b03f2f67",
+              "name": "dryRunTrigger",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "5e2fc88c-fcae-4a1a-8777-f562270f32e0",
+              "name": "fromWebhook",
+              "value": false,
+              "type": "boolean"
             }
           ]
         },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify($json.body && ($json.body.companyName || $json.body.companies) ? $json.body : {\"companies\": [{\"name\": \"Google LLC\", \"country\": \"US\"}, {\"name\": \"Bank Mellat\", \"country\": \"IR\"}], \"includeParentWalk\": true, \"includeCourtCases\": false}) }}",
-        "options": {
-          "timeout": 300000
-        }
+        "options": {}
       },
-      "id": "a1cp-http",
-      "name": "Run Counterparty Risk Check",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "id": "ee272db1-ac09-46f5-8130-d6c5e2bfc6bd",
+      "name": "Mark dry run",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
       "position": [
-        280,
-        0
-      ],
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "YOUR_APIFY_CREDENTIAL_ID",
-          "name": "Apify Bearer Auth"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "language": "javaScript",
-        "jsCode": "const items = $input.all();\nreturn items.map((item) => {\n  const row = item.json || {};\n  const parents = row.parentHierarchy || {};\n  const direct = parents.directParent || {};\n  const ultimate = parents.ultimateParent || {};\n  const lei = row.leiMatch || {};\n  const verdict = String(row.riskVerdict || 'INCOMPLETE').toUpperCase();\n  return {\n    json: {\n      companyName: row.query || row.companyName || '',\n      country: row.country || '',\n      riskVerdict: verdict,\n      riskScore: row.riskScore ?? '',\n      lei: lei.lei || '',\n      leiLegalName: lei.legalName || '',\n      directParentName: direct.legalName || '',\n      directParentLei: direct.lei || '',\n      ultimateParentName: ultimate.legalName || '',\n      ultimateParentLei: ultimate.lei || '',\n      sanctionsHitCount: Array.isArray(row.sanctionsHits) ? row.sanctionsHits.length : 0,\n      exclusionHitCount: Array.isArray(row.exclusionHits) ? row.exclusionHits.length : 0,\n      parentHitCount: Array.isArray(row.parentHits) ? row.parentHits.length : 0,\n      screenedAtUtc: row.screenedAtUtc || '',\n      screeningStatus: row.status || '',\n      auditReceipt: row.complianceReceiptMarkdown || '',\n      flagged: verdict !== 'CLEAR',\n    },\n  };\n});"
-      },
-      "id": "a1cp-code",
-      "name": "Normalize Risk Parent and Receipt",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        540,
-        0
+        240,
+        -240
       ]
     },
     {
       "parameters": {
-        "operation": "append",
-        "documentId": {
-          "__rl": true,
-          "value": "YOUR_GOOGLE_SHEET_ID",
-          "mode": "id"
-        },
-        "sheetName": {
-          "__rl": true,
-          "value": "Sheet1",
-          "mode": "name"
-        },
-        "columns": {
-          "mappingMode": "defineBelow",
-          "value": {
-            "companyName": "={{ $json.companyName }}",
-            "country": "={{ $json.country }}",
-            "riskVerdict": "={{ $json.riskVerdict }}",
-            "riskScore": "={{ $json.riskScore }}",
-            "lei": "={{ $json.lei }}",
-            "leiLegalName": "={{ $json.leiLegalName }}",
-            "directParentName": "={{ $json.directParentName }}",
-            "directParentLei": "={{ $json.directParentLei }}",
-            "ultimateParentName": "={{ $json.ultimateParentName }}",
-            "ultimateParentLei": "={{ $json.ultimateParentLei }}",
-            "sanctionsHitCount": "={{ $json.sanctionsHitCount }}",
-            "exclusionHitCount": "={{ $json.exclusionHitCount }}",
-            "parentHitCount": "={{ $json.parentHitCount }}",
-            "screenedAtUtc": "={{ $json.screenedAtUtc }}",
-            "screeningStatus": "={{ $json.screeningStatus }}",
-            "auditReceipt": "={{ $json.auditReceipt }}"
-          }
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a938e214-5f48-4e08-9130-74ed9d54593b",
+              "name": "dryRunTrigger",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "13e0f613-8d40-4bd0-86d4-fb669b6e4655",
+              "name": "fromWebhook",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
         },
         "options": {}
       },
-      "id": "a1cp-sheets",
-      "name": "Google Sheets Append Audit Receipt",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.5,
+      "id": "d12c9776-13ee-4f08-86b9-c9527d9486b0",
+      "name": "Mark live run",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
       "position": [
-        800,
-        -140
+        240,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "607ec503-156a-4486-aa3b-f3f8c964bdfd",
+              "name": "dryRunTrigger",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "8047255b-5330-45ea-b7d1-d8c431ecc9a5",
+              "name": "fromWebhook",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      },
+      "id": "252b0b59-e251-412e-ac43-d4d70b97d59f",
+      "name": "Mark webhook request",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d777cb06-57c9-4ed2-95c5-fb364faacb16",
+              "name": "dryRun",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "53bc585f-2682-4e1b-ab20-3c46d3427247",
+              "name": "vendorSource",
+              "value": "settings",
+              "type": "string"
+            },
+            {
+              "id": "2a8b9057-a3b0-4262-8008-f13e2e1614f6",
+              "name": "companiesToScreen",
+              "value": "Google LLC | US; Bank Mellat | IR",
+              "type": "string"
+            },
+            {
+              "id": "05e14932-e9bc-4f2d-a68f-dab18742705c",
+              "name": "vendorsSpreadsheetId",
+              "value": "YOUR_VENDORS_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "bbb305dc-4b56-4cd0-a28e-6a028a4bf66e",
+              "name": "vendorsTab",
+              "value": "Vendors",
+              "type": "string"
+            },
+            {
+              "id": "36037537-7e83-4fd9-8ada-c3c57821c9d9",
+              "name": "auditSpreadsheetId",
+              "value": "YOUR_AUDIT_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "3efd983d-5e8f-4b33-97d5-01b3aca491fd",
+              "name": "auditTab",
+              "value": "Screening log",
+              "type": "string"
+            },
+            {
+              "id": "e53cdabe-94b4-4420-ba7e-656e4b79380d",
+              "name": "includeParentWalk",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "3e4b82e8-01e9-4748-bf58-e9774656ab92",
+              "name": "maxCompaniesPerRun",
+              "value": 50,
+              "type": "number"
+            },
+            {
+              "id": "9fd9ce81-1e32-4c99-a60c-cd6d0334bed9",
+              "name": "maxApifyChargeUsd",
+              "value": 2,
+              "type": "number"
+            },
+            {
+              "id": "cdcdffad-ed80-4cef-8d74-096201ca3f35",
+              "name": "alertOnReview",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "0e659915-b6dd-4fd4-a8fc-a33b719c4b8f",
+              "name": "slackChannel",
+              "value": "YOUR_SLACK_CHANNEL_ID",
+              "type": "string"
+            },
+            {
+              "id": "e7e1c0a5-0e55-4728-87a0-b31d8ab8147f",
+              "name": "complianceEmailTo",
+              "value": "YOUR_EMAIL",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      },
+      "id": "e7a2e598-1ce5-46f8-95d8-4ea12f56f7b9",
+      "name": "Screening settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        500,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = Object.assign({}, $input.first().json);\nconst problems = [];\nconst dryRun = s.dryRunTrigger === true || s.dryRun === true;\nconst fromWebhook = s.fromWebhook === true;\nconst body = s.body && typeof s.body === 'object' ? s.body : {};\nconst maxCompaniesPerRun = Number(s.maxCompaniesPerRun);\nif (!Number.isFinite(maxCompaniesPerRun) || maxCompaniesPerRun < 1 || maxCompaniesPerRun > 200) problems.push('maxCompaniesPerRun must be from 1 to 200');\nconst maxApifyChargeUsd = Number(s.maxApifyChargeUsd);\nif (!Number.isFinite(maxApifyChargeUsd) || maxApifyChargeUsd < 0.05 || maxApifyChargeUsd > 100) problems.push('maxApifyChargeUsd must be from 0.05 to 100');\nconst vendorSource = String(s.vendorSource || 'settings').toLowerCase();\nif (!['settings', 'sheet'].includes(vendorSource)) problems.push('vendorSource must be settings or sheet');\nconst parseList = (text) => String(text || '').split(/\\n|;/).map((line) => line.trim()).filter(Boolean).map((line) => {\n  const parts = line.split('|').map((p) => p.trim());\n  return { name: parts[0], country: (parts[1] || '').toUpperCase() };\n});\nlet companies = [];\nif (fromWebhook) {\n  if (Array.isArray(body.companies)) companies = body.companies.map((c) => (typeof c === 'string' ? { name: c, country: '' } : { name: String(c.name || c.companyName || ''), country: String(c.country || '').toUpperCase() }));\n  else if (body.companyName || body.name) companies = [{ name: String(body.companyName || body.name), country: String(body.country || '').toUpperCase() }];\n  companies = companies.filter((c) => c.name);\n  if (!companies.length && !dryRun) problems.push('Webhook body needs companyName, or companies as a list of names or {name, country}');\n}\nconst placeholder = (v, p) => !v || String(v).startsWith('YOUR_');\nif (!dryRun) {\n  if (placeholder(s.auditSpreadsheetId)) problems.push('auditSpreadsheetId is still the placeholder YOUR_AUDIT_SHEET_ID');\n  if (placeholder(s.slackChannel)) problems.push('slackChannel is still the placeholder YOUR_SLACK_CHANNEL_ID');\n  if (placeholder(s.complianceEmailTo)) problems.push('complianceEmailTo is still the placeholder YOUR_EMAIL');\n  if (!fromWebhook && vendorSource === 'sheet' && placeholder(s.vendorsSpreadsheetId)) problems.push('vendorsSpreadsheetId is still the placeholder YOUR_VENDORS_SHEET_ID');\n  if (!fromWebhook && vendorSource === 'settings') {\n    companies = parseList(s.companiesToScreen);\n    if (!companies.length) problems.push('companiesToScreen is empty');\n  }\n}\nreturn [{ json: {\n  dryRun, fromWebhook, vendorSource,\n  companies: companies.slice(0, maxCompaniesPerRun || 50),\n  vendorsSpreadsheetId: String(s.vendorsSpreadsheetId || ''),\n  vendorsTab: String(s.vendorsTab || 'Vendors'),\n  auditSpreadsheetId: String(s.auditSpreadsheetId || ''),\n  auditTab: String(s.auditTab || 'Screening log'),\n  includeParentWalk: s.includeParentWalk !== false,\n  maxCompaniesPerRun, maxApifyChargeUsd,\n  alertOnReview: s.alertOnReview !== false,\n  slackChannel: String(s.slackChannel || ''),\n  complianceEmailTo: String(s.complianceEmailTo || ''),\n  settingsOk: problems.length === 0,\n  settingsProblems: problems,\n} }];"
+      },
+      "id": "38c1aa10-1017-4bad-b563-2a4240bc70ff",
+      "name": "Check screening settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        740,
+        20
       ]
     },
     {
@@ -148,16 +266,17 @@
           "options": {
             "caseSensitive": true,
             "leftValue": "",
-            "typeValidation": "loose"
+            "typeValidation": "loose",
+            "version": 2
           },
           "conditions": [
             {
-              "id": "cond-not-clear",
-              "leftValue": "={{ String($json.riskVerdict || 'INCOMPLETE').toUpperCase() }}",
-              "rightValue": "CLEAR",
+              "id": "c394b1e4-eb77-4b70-8c86-bc53a4b28604",
+              "leftValue": "={{ $json.settingsOk }}",
               "operator": {
-                "type": "string",
-                "operation": "notEquals"
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
               }
             }
           ],
@@ -165,13 +284,776 @@
         },
         "options": {}
       },
-      "id": "a1cp-if",
-      "name": "Filter HIGH_RISK REVIEW or Non-CLEAR",
+      "id": "0870f499-b115-4101-8c5f-f4d0ad0d9590",
+      "name": "Settings valid?",
       "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        980,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3f2c9221-0c9b-43da-9fa8-27879ca37ded",
+              "leftValue": "={{ $json.dryRun }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "da396b26-ccd6-4efc-b156-d68f33b8651b",
+      "name": "Dry run?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1220,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Google LLC and Bank Mellat are real results from a Good Works Studio verified run (December 27, 2026).\n// Northwind Trading Ltd (REVIEW) and Contoso Supplies Inc (INCOMPLETE) are illustrative rows that show those two routes.\n// sampleLog imitates earlier entries in the screening log, so change detection is visible.\nconst sampleResults = [{\"query\":\"Google LLC\",\"country\":\"US\",\"screenedAtUtc\":\"2026-12-27T14:19:11.608Z\",\"status\":\"complete\",\"riskVerdict\":\"CLEAR\",\"riskScore\":0,\"verdictReasons\":[\"0 matches across OFAC SDN, UN Consolidated Sanctions, HHS-OIG LEIE (direct & parent); active GLEIF LEI resolved.\"],\"failedSources\":[],\"sanctionsHits\":[],\"exclusionHits\":[],\"leiMatch\":{\"lei\":\"7ZW8QJWVPR4P1J1KQY45\",\"legalName\":\"GOOGLE LLC\",\"status\":\"ACTIVE\",\"registrationStatus\":\"ISSUED\",\"jurisdiction\":\"US-DE\",\"country\":\"US\",\"city\":\"WILMINGTON\",\"nextRenewalDate\":\"2027-05-16T21:42:00Z\"},\"parentHierarchy\":{\"directParent\":{\"lei\":\"5493006MHB84DD0ZWV18\",\"legalName\":\"ALPHABET INC.\",\"country\":\"US\",\"status\":\"ACTIVE\"},\"ultimateParent\":{\"lei\":\"5493006MHB84DD0ZWV18\",\"legalName\":\"ALPHABET INC.\",\"country\":\"US\",\"status\":\"ACTIVE\"}},\"parentHits\":[],\"complianceReceiptMarkdown\":\"Counterparty Compliance Screening Receipt\\nScreened Entity: Google LLC\\nRisk Verdict: CLEAR\"},{\"query\":\"Bank Mellat\",\"country\":\"IR\",\"screenedAtUtc\":\"2026-12-27T14:19:12.623Z\",\"status\":\"complete\",\"riskVerdict\":\"HIGH_RISK\",\"riskScore\":80,\"verdictReasons\":[\"OFAC SDN match (1 hit(s), top score 1.00)\",\"No GLEIF LEI record resolved (informational)\"],\"failedSources\":[],\"sanctionsHits\":[{\"source\":\"OFAC_SDN\",\"score\":1,\"id\":\"25019\",\"name\":\"BANK MELLAT\",\"type\":null,\"program\":\"IRAN] [SDGT] [IFSR\"}],\"exclusionHits\":[],\"leiMatch\":null,\"parentHierarchy\":{\"directParent\":null,\"ultimateParent\":null},\"parentHits\":[],\"complianceReceiptMarkdown\":\"Counterparty Compliance Screening Receipt\\nScreened Entity: Bank Mellat\\nRisk Verdict: HIGH_RISK\"},{\"query\":\"Northwind Trading Ltd\",\"country\":\"GB\",\"screenedAtUtc\":\"2026-12-27T14:19:13.000Z\",\"status\":\"complete\",\"riskVerdict\":\"REVIEW\",\"riskScore\":45,\"verdictReasons\":[\"Partial name similarity to a listed party; needs a human check (illustrative sample row)\"],\"failedSources\":[],\"sanctionsHits\":[],\"exclusionHits\":[],\"leiMatch\":null,\"parentHierarchy\":{\"directParent\":null,\"ultimateParent\":null},\"parentHits\":[],\"complianceReceiptMarkdown\":\"Counterparty Compliance Screening Receipt\\nScreened Entity: Northwind Trading Ltd\\nRisk Verdict: REVIEW\"},{\"query\":\"Contoso Supplies Inc\",\"country\":\"US\",\"screenedAtUtc\":\"2026-12-27T14:19:13.500Z\",\"status\":\"incomplete\",\"riskVerdict\":\"INCOMPLETE\",\"riskScore\":null,\"verdictReasons\":[\"A required list could not be loaded, so this company is not cleared (illustrative sample row)\"],\"failedSources\":[\"UN_CONSOLIDATED_SANCTIONS\"],\"sanctionsHits\":[],\"exclusionHits\":[],\"leiMatch\":null,\"parentHierarchy\":{\"directParent\":null,\"ultimateParent\":null},\"parentHits\":[],\"complianceReceiptMarkdown\":\"Counterparty Compliance Screening Receipt\\nScreened Entity: Contoso Supplies Inc\\nRisk Verdict: INCOMPLETE\"}];\nconst sampleLog = [{\"companyKey\":\"google llc|US\",\"companyName\":\"Google LLC\",\"riskVerdict\":\"CLEAR\",\"screenedAtUtc\":\"2026-12-20T08:00:00.000Z\"},{\"companyKey\":\"bank mellat|IR\",\"companyName\":\"Bank Mellat\",\"riskVerdict\":\"REVIEW\",\"screenedAtUtc\":\"2026-12-01T08:00:00.000Z\"}];\nreturn [{ json: { sampleResults, sampleLog } }];"
+      },
+      "id": "b24b256c-63b1-44a7-8fc9-96cf3f42f722",
+      "name": "Load sample screening results and log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1460,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "70f5f048-c2fe-4606-af59-e7ab8524f666",
+                    "leftValue": "={{ $json.fromWebhook }}",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "webhook"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "aca00d77-098b-4fdd-a374-40712cc207a3",
+                    "leftValue": "={{ $json.vendorSource }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "sheet"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "sheet"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "settings list"
+        }
+      },
+      "id": "bab9d431-8321-44ba-9c5e-6edc5acf73fb",
+      "name": "Route vendor source",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1460,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Check screening settings').first().json.vendorsSpreadsheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Check screening settings').first().json.vendorsTab }}",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "958d2b2e-4a0c-41b7-95b8-9ee291467009",
+      "name": "Read vendor list from Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1700,
+        140
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Check screening settings').first().json;\nlet companies = cfg.companies || [];\nif (!cfg.fromWebhook && cfg.vendorSource === 'sheet') {\n  companies = $input.all().map((i) => i.json || {}).filter((r) => r.companyName || r.name).map((r) => ({ name: String(r.companyName || r.name).trim(), country: String(r.country || '').trim().toUpperCase() }));\n}\nconst seen = new Set();\ncompanies = companies.filter((c) => { const k = (c.name + '|' + c.country).toLowerCase(); if (!c.name || seen.has(k)) return false; seen.add(k); return true; }).slice(0, cfg.maxCompaniesPerRun);\nreturn [{ json: { companies, companyCount: companies.length, includeParentWalk: cfg.includeParentWalk, maxApifyChargeUsd: cfg.maxApifyChargeUsd } }];"
+      },
+      "id": "5b7f05e3-3ec3-4d93-872a-464aa94e4245",
+      "name": "Build screening request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1940,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "61c56023-55a8-45cc-b6de-c51f9db4b829",
+              "leftValue": "={{ $json.companyCount > 0 }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b4f0e4d6-05d7-4961-b0e2-3c00b053473b",
+      "name": "Any companies to screen?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2180,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.apify.com/v2/acts/goodworksstudio~counterparty-risk-check-sanctions-lei-exclusions/run-sync-get-dataset-items?format=json&memory=512&timeout=280&maxTotalChargeUsd={{ $json.maxApifyChargeUsd }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ companies: $json.companies, includeParentWalk: $json.includeParentWalk, includeCourtCases: false }) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "9a6e8ab4-16ae-40ef-9a9d-fbac599e6a2d",
+      "name": "Screen companies with Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2420,
+        -40
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f453df5a-9f7d-4d6b-964f-c772b9250a65",
+              "leftValue": "={{ $json.error }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "notExists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e276a5d9-8539-4219-872d-33eb50fb98ab",
+      "name": "Screening call ok?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2660,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Check screening settings').first().json.auditSpreadsheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Check screening settings').first().json.auditTab }}",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "409685af-81b9-4417-a93f-2c1c0a67649a",
+      "name": "Read screening log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2900,
+        -40
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3da17859-d817-4880-b86a-7fa2c1e34461",
+              "leftValue": "={{ $json.error }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "notExists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "74a69729-1e55-450a-b91d-7a22ed1806be",
+      "name": "Screening log readable?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3140,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Check screening settings').first().json;\nconst dry = cfg.dryRun === true;\nlet results = [];\nlet log = [];\nif (dry) {\n  const s = $('Load sample screening results and log').first().json;\n  results = s.sampleResults || [];\n  log = s.sampleLog || [];\n} else {\n  results = $('Screen companies with Apify').all().map((i) => i.json || {}).filter((r) => r.query || r.riskVerdict);\n  log = $('Read screening log').all().map((i) => i.json || {}).filter((r) => r.companyKey);\n}\nconst previous = {};\nfor (const row of log) {\n  const k = String(row.companyKey);\n  if (!previous[k] || String(row.screenedAtUtc || '') >= String(previous[k].screenedAtUtc || '')) previous[k] = row;\n}\nconst rank = { CLEAR: 0, REVIEW: 1, INCOMPLETE: 2, HIGH_RISK: 3 };\nconst out = [];\nfor (const r of results) {\n  const name = String(r.query || r.companyName || '').trim();\n  if (!name) continue;\n  const country = String(r.country || '').toUpperCase();\n  const key = name.toLowerCase() + '|' + country;\n  let verdict = String(r.riskVerdict || 'INCOMPLETE').toUpperCase();\n  if (!['CLEAR', 'REVIEW', 'HIGH_RISK', 'INCOMPLETE'].includes(verdict)) verdict = 'INCOMPLETE';\n  if (String(r.status || '').toLowerCase() !== 'complete' || (Array.isArray(r.failedSources) && r.failedSources.length)) verdict = 'INCOMPLETE';\n  const prev = previous[key];\n  const prevVerdict = prev ? String(prev.riskVerdict || '').toUpperCase() : '';\n  let change = 'First screening';\n  if (prev) {\n    if (prevVerdict === verdict) change = 'Unchanged';\n    else if ((rank[verdict] || 0) > (rank[prevVerdict] || 0)) change = 'Worse than last time';\n    else change = 'Better than last time';\n  }\n  const lei = r.leiMatch || {};\n  const parents = r.parentHierarchy || {};\n  const hits = [].concat(r.sanctionsHits || [], r.exclusionHits || [], r.parentHits || []);\n  const needsAttention = verdict === 'HIGH_RISK' || verdict === 'INCOMPLETE' || (verdict === 'REVIEW' && cfg.alertOnReview);\n  const alertNow = needsAttention && change !== 'Unchanged';\n  out.push({ json: {\n    companyKey: key,\n    companyName: name,\n    country,\n    riskVerdict: verdict,\n    previousVerdict: prevVerdict || '',\n    change,\n    riskScore: r.riskScore === null || r.riskScore === undefined ? '' : r.riskScore,\n    verdictReasons: (r.verdictReasons || []).join(' | '),\n    matchEvidence: hits.slice(0, 5).map((h) => [h.source, h.name, h.program].filter(Boolean).join(': ')).join(' | '),\n    lei: lei.lei || '',\n    leiLegalName: lei.legalName || '',\n    directParent: (parents.directParent && parents.directParent.legalName) || '',\n    ultimateParent: (parents.ultimateParent && parents.ultimateParent.legalName) || '',\n    failedSources: (r.failedSources || []).join(', '),\n    screenedAtUtc: r.screenedAtUtc || new Date().toISOString(),\n    screeningStatus: r.status || '',\n    auditReceipt: r.complianceReceiptMarkdown || '',\n    needsAttention,\n    alertNow,\n    dryRun: dry,\n  } });\n}\nif (!out.length) return [{ json: { noResults: true, dryRun: dry } }];\nreturn out;"
+      },
+      "id": "6960a63f-0bed-48f2-97fb-d4a8e650182c",
+      "name": "Compare with screening log and route verdicts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3380,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2897e145-18c6-41e7-ba27-c58c227c55e9",
+              "leftValue": "={{ $json.noResults }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "notExists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b254209c-1653-4ce7-9915-f73d968d3060",
+      "name": "Any screening results?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3620,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "561a408c-79c1-4c7c-933b-cfe1693d1c2e",
+              "leftValue": "={{ $('Check screening settings').first().json.dryRun }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "663cab3e-c85f-4f77-9f77-a579d9ec0922",
+      "name": "Dry run (skip writes)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3860,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Check screening settings').first().json.auditSpreadsheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Check screening settings').first().json.auditTab }}",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "companyKey": "={{ $json.companyKey }}",
+            "companyName": "={{ $json.companyName }}",
+            "country": "={{ $json.country }}",
+            "riskVerdict": "={{ $json.riskVerdict }}",
+            "previousVerdict": "={{ $json.previousVerdict }}",
+            "change": "={{ $json.change }}",
+            "riskScore": "={{ $json.riskScore }}",
+            "verdictReasons": "={{ $json.verdictReasons }}",
+            "matchEvidence": "={{ $json.matchEvidence }}",
+            "lei": "={{ $json.lei }}",
+            "leiLegalName": "={{ $json.leiLegalName }}",
+            "directParent": "={{ $json.directParent }}",
+            "ultimateParent": "={{ $json.ultimateParent }}",
+            "failedSources": "={{ $json.failedSources }}",
+            "screenedAtUtc": "={{ $json.screenedAtUtc }}",
+            "screeningStatus": "={{ $json.screeningStatus }}",
+            "auditReceipt": "={{ $json.auditReceipt }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "2fe7ecf8-b89b-4be6-9592-e699a9af8f32",
+      "name": "Append results to screening log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        4100,
+        -340
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "28638628-c451-49cb-b28e-487b68c987cb",
+              "leftValue": "={{ $json.error }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "notExists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "58a27fb2-5e6e-4529-8168-01f163a9dc90",
+      "name": "Screening log write ok?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4340,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Check screening settings').first().json;\nconst rows = $('Compare with screening log and route verdicts').all().map((i) => i.json).filter((r) => !r.noResults);\nconst count = (v) => rows.filter((r) => r.riskVerdict === v).length;\nconst alerts = rows.filter((r) => r.alertNow);\nconst line = (r) => '- ' + r.companyName + (r.country ? ' (' + r.country + ')' : '') + ': ' + r.riskVerdict + ' | ' + r.change + (r.previousVerdict ? ' (was ' + r.previousVerdict + ')' : '') + (r.verdictReasons ? ' | ' + r.verdictReasons : '') + (r.ultimateParent ? ' | ultimate parent: ' + r.ultimateParent : '');\nconst header = 'Counterparty screening: ' + rows.length + ' companies. HIGH_RISK ' + count('HIGH_RISK') + ', REVIEW ' + count('REVIEW') + ', INCOMPLETE ' + count('INCOMPLETE') + ', CLEAR ' + count('CLEAR') + '.';\nconst text = header + (alerts.length ? '\\n\\nNeeds attention now (' + alerts.length + '):\\n' + alerts.map(line).join('\\n') : '\\n\\nNo new or changed flags.') + '\\n\\nAll results:\\n' + rows.map(line).join('\\n') + '\\n\\nScreening evidence from public lists only; not a legal or compliance verdict.';\nconst esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');\nconst html = '<p><b>' + esc(header) + '</b></p>' + (alerts.length ? '<p><b>Needs attention now (' + alerts.length + ')</b></p><ul>' + alerts.map((r) => '<li>' + esc(line(r).slice(2)) + '</li>').join('') + '</ul>' : '<p>No new or changed flags.</p>') + '<p><b>All results</b></p><ul>' + rows.map((r) => '<li>' + esc(line(r).slice(2)) + '</li>').join('') + '</ul><p><i>Screening evidence from public lists only; not a legal or compliance verdict.</i></p>';\nreturn [{ json: {\n  dryRun: cfg.dryRun === true,\n  fromWebhook: cfg.fromWebhook === true,\n  alertCount: alerts.length,\n  subject: 'Counterparty screening: ' + alerts.length + ' need attention (' + rows.length + ' screened)',\n  summaryText: text,\n  summaryHtml: html,\n  results: rows.map((r) => ({ companyName: r.companyName, country: r.country, riskVerdict: r.riskVerdict, previousVerdict: r.previousVerdict, change: r.change, verdictReasons: r.verdictReasons, lei: r.lei, ultimateParent: r.ultimateParent })),\n} }];"
+      },
+      "id": "736365ff-7ba5-4809-8325-5bd41171af32",
+      "name": "Build compliance summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4580,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "75dc5395-198a-416b-838d-70762ea559f1",
+              "leftValue": "={{ $json.dryRun }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3d9c11f8-4f14-4718-8f0d-700a7775b7f2",
+      "name": "Summary: dry run?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4820,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "27671d21-d9df-4f23-9c8c-98767909374a",
+              "leftValue": "={{ $json.fromWebhook }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9bbb7273-b62c-4027-a59a-0a6245763462",
+      "name": "Called by webhook?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        5060,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const j = $input.first().json;\nreturn [{ json: { alertCount: j.alertCount, summary: j.summaryText, results: j.results } }];"
+      },
+      "id": "02bd8c17-8317-4105-baa4-b50578b76a06",
+      "name": "Return screening results to caller",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5300,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0809662d-4304-4d9f-ac53-e5f4a2ffdc70",
+              "leftValue": "={{ $json.alertCount > 0 }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9b43238a-d2b1-4042-a09b-20b0f9d53df3",
+      "name": "Anything needs attention?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        5300,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $('Check screening settings').first().json.slackChannel }}",
+          "mode": "id"
+        },
+        "text": "={{ $json.summaryText }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "69fc7efe-ff3e-4a8b-aedc-ab0477d11425",
+      "name": "Alert compliance channel on Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        5540,
+        -320
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Check screening settings').first().json.complianceEmailTo }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.summaryHtml }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "41a1ebaf-5440-4fca-b925-ab30db17d5f5",
+      "name": "Email compliance summary with Gmail",
+      "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        800,
-        120
+        5780,
+        -320
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "id": "b9cbc705-f2af-4bb8-951c-7e42e9811431",
+      "name": "No new flags, nothing to send",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        5540,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $('Compare with screening log and route verdicts').all().map((i) => i.json);\nreturn [{ json: {\n  mode: 'DRY RUN - sample data, no credentials used, nothing written or sent',\n  results: rows.map((r) => ({ companyName: r.companyName, country: r.country, riskVerdict: r.riskVerdict, previousVerdict: r.previousVerdict, change: r.change, alertNow: r.alertNow, verdictReasons: r.verdictReasons, ultimateParent: r.ultimateParent })),\n} }];"
+      },
+      "id": "95385a13-6d3c-463c-b4cf-41378bdf8b85",
+      "name": "Dry-run preview (nothing is written)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4100,
+        -80
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "18931b70-0312-4090-ab66-0519bb0a3dc8",
+      "name": "Nothing to screen",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Check screening settings').first().json;\nconst j = $input.first().json || {};\nlet problem;\nif (cfg.settingsOk === false) problem = 'Settings problem: ' + (cfg.settingsProblems || []).join('; ');\nelse if (j.error) problem = 'A step failed: ' + (typeof j.error === 'string' ? j.error : (j.error.message || JSON.stringify(j.error)));\nelse problem = 'Unexpected response: ' + JSON.stringify(j).slice(0, 300);\nreturn [{ json: { problem, dryRun: cfg.dryRun, fromWebhook: cfg.fromWebhook, slackChannel: cfg.slackChannel } }];"
+      },
+      "id": "31e95514-5e92-4b33-88c2-d2e3cda8c74b",
+      "name": "Describe the problem",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2900,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "55da3387-6d45-43c9-8bd8-0bbb5505b50e",
+              "leftValue": "={{ $json.dryRun }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "51f825d0-1817-4ba6-8890-6333a633b1bc",
+      "name": "Problem during dry run?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3140,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { mode: 'DRY RUN - problem found, nothing sent', problem: $json.problem } }];"
+      },
+      "id": "234f2dbe-8930-45c3-a5c4-0e3fc110691a",
+      "name": "Dry-run problem preview",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3380,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $json.slackChannel }}",
+          "mode": "id"
+        },
+        "text": "={{ 'Counterparty screening needs attention: ' + $json.problem + '. Treat the companies in this run as NOT screened.' }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "cec9f257-4ba3-432f-8232-1a38b15a5845",
+      "name": "Post screening problem alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        3380,
+        660
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "id": "084f5f2f-59fc-42d8-af42-38a0953c9024",
+      "name": "When this workflow errors",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        780
       ]
     },
     {
@@ -182,111 +1064,593 @@
           "value": "YOUR_SLACK_CHANNEL_ID",
           "mode": "id"
         },
-        "text": "={{ `*Flagged counterparty:* ${$json.companyName} (${$json.country || 'n/a'})\\n*Verdict:* ${$json.riskVerdict}\\n*Direct parent:* ${$json.directParentName || 'n/a'}\\n*Ultimate parent:* ${$json.ultimateParentName || 'n/a'}\\n*Screened:* ${$json.screenedAtUtc || 'n/a'}\\n${$json.auditReceipt || ''}` }}",
-        "otherOptions": {}
+        "text": "={{ 'Counterparty screening workflow failed: ' + ($json.execution && $json.execution.error ? $json.execution.error.message : 'unknown error') + ($json.execution && $json.execution.lastNodeExecuted ? ' (node: ' + $json.execution.lastNodeExecuted + ')' : '') }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
       },
-      "id": "a1cp-slack",
-      "name": "Slack Alert on Flagged Counterparty",
+      "id": "2aaf8fd2-b50c-4a8c-a674-a210bcc9bac0",
+      "name": "Post workflow error alert",
       "type": "n8n-nodes-base.slack",
-      "typeVersion": 2.2,
+      "typeVersion": 2.7,
       "position": [
-        1080,
-        120
+        260,
+        780
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "## Screen vendors and counterparties against sanctions and exclusion lists, keep an audit log, and alert only on new or changed flags\n\n**Outcome and guardrails:** compliance, finance and procurement teams check vendors against OFAC SDN, UN sanctions and HHS-OIG exclusions, including GLEIF parent companies. Guardrails: every result is appended to a screening log with its receipt; a company is never treated as CLEAR when a list failed to load (INCOMPLETE); alerts fire only when a flag is new or changed since the last log entry, so weekly re-screens stay quiet; a failed screening call posts a problem alert instead of a false all clear. A **zero-account dry run** uses built-in sample results. By Good Works Studio.\n\n### How it works\n1. Dry-run, manual, Monday schedule or webhook trigger feeds **Screening settings**.\n2. Live runs take companies from the webhook, the settings list, or a Vendors sheet.\n3. The Apify Actor screens them. Each verdict is compared with the latest log entry for that company.\n4. Results are logged. New or changed HIGH_RISK, REVIEW and INCOMPLETE results alert Slack and email. Webhook calls get the results back as JSON.\n\n### Setup\n- [ ] Click **Dry run with sample data (no accounts)**.\n- [ ] Add Apify Header Auth (Authorization: Bearer + your Apify token), Google Sheets, Slack and Gmail credentials.\n- [ ] Replace the sheet, Slack and email placeholders in **Screening settings**. Create the log tab with the columns in the red note.\n- [ ] Set dryRun to false, test, then publish. Set this workflow as its own error workflow.\n\n### Customization\nSet vendorSource to sheet, edit companiesToScreen, or turn off alertOnReview.",
+        "height": 1160,
+        "width": 740
+      },
+      "id": "2d887544-c27b-4685-af10-b8cdc414d402",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -780,
+        -720
       ]
     },
     {
       "parameters": {
-        "content": "## The business problem this solves\n\nBefore you pay, ship, or sign with a new vendor, customer, or partner, someone has to check whether that company (or its parent) is on a sanctions or exclusion list. Doing that by hand across OFAC, UN, and HHS-OIG lists is slow, and a missed hit can become a compliance problem.\n\nThis workflow turns that check into a repeatable vendor and counterparty onboarding step:\n\n- **Compliance and finance teams** screen new vendors before onboarding or payment.\n- **Agencies and consultancies** screen clients before signing.\n- **Ops teams** keep a dated audit log in Google Sheets for later review.\n\nEvery screened company gets a verdict (CLEAR, REVIEW, HIGH_RISK, or INCOMPLETE), its LEI and parent hierarchy, and an archive-ready audit receipt. Flagged companies ping Slack so a person reviews them before money moves.\n\nScreening evidence comes from public government and registry feeds. It supports your review; it is not a legal or compliance verdict.",
-        "height": 520,
-        "width": 520,
-        "color": 4
+        "content": "## 1 - Triggers and settings\nDry run, manual, weekly schedule and webhook all feed one settings node. dryRun is true by default, so nothing is written until you switch it off.",
+        "height": 400,
+        "width": 1140,
+        "color": 7
       },
-      "id": "a1cp-note-problem",
-      "name": "Business problem and who it helps",
+      "id": "19e78f0e-84d0-454f-8dbd-7b06b251ae03",
+      "name": "Section 1 - Triggers and settings",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -1120,
-        -340
+        -20,
+        -480
       ]
     },
     {
       "parameters": {
-        "content": "## What lands in your Google Sheet and Slack\n\n**Google Sheets audit log (one row per screened company):**\n- `companyName`, `country` - who was screened\n- `riskVerdict` - CLEAR, REVIEW, HIGH_RISK, or INCOMPLETE\n- `riskScore` - 0-100 screening score\n- `lei`, `leiLegalName` - matched legal entity\n- `directParentName`, `directParentLei`, `ultimateParentName`, `ultimateParentLei` - parent hierarchy\n- `sanctionsHitCount`, `exclusionHitCount`, `parentHitCount` - where hits were found\n- `screenedAtUtc`, `screeningStatus` - when and whether screening completed\n- `auditReceipt` - archive-ready compliance receipt\n\n**Slack alert (only when the verdict is not CLEAR):** company, country, verdict, direct and ultimate parent, screening time, and the audit receipt.\n\nTip: add the header row above to Sheet1 before the first run.",
-        "height": 560,
-        "width": 520,
-        "color": 6
+        "content": "## 2 - Pick the companies and screen them\nCompanies come from the webhook body, the settings list or a Vendors sheet. The Actor call has a spend cap and one retry. A dry run loads sample results instead.",
+        "height": 380,
+        "width": 1640,
+        "color": 7
       },
-      "id": "a1cp-note-output",
-      "name": "Output columns",
+      "id": "98558085-a2bb-4c9e-8ce6-c532a98b68b8",
+      "name": "Section 2 - Pick the companies and screen them",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -1120,
-        220
+        1200,
+        -500
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3 - Compare with the screening log\nEach verdict is compared with the latest logged verdict for the same company and country: first screening, unchanged, worse or better. Incomplete checks are never CLEAR.",
+        "height": 300,
+        "width": 900,
+        "color": 7
+      },
+      "id": "d02cdda6-49c1-49cf-a9c2-cf24b0e8eb5b",
+      "name": "Section 3 - Compare with the log",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2880,
+        -500
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4 - Log, summarise and alert\nLive runs append every result to the log. Slack and email get a summary only when a flag is new or changed. Webhook callers receive the results as JSON. Dry runs stop at the preview.",
+        "height": 640,
+        "width": 2080,
+        "color": 7
+      },
+      "id": "1d48fbd4-f509-4e22-9238-b2aca12dc788",
+      "name": "Section 4 - Log and alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3840,
+        -760
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5 - Problems\nBad settings, a failed screening call or a log error post one alert saying the companies were not screened. The error trigger catches anything else.",
+        "height": 460,
+        "width": 3600,
+        "color": 7
+      },
+      "id": "cc27f85e-4a02-45b1-af02-3f7ddbd36d44",
+      "name": "Section 5 - Problems",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -20,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "content": "Create the Screening log tab first with this header row: companyKey, companyName, country, riskVerdict, previousVerdict, change, riskScore, verdictReasons, matchEvidence, lei, leiLegalName, directParent, ultimateParent, failedSources, screenedAtUtc, screeningStatus, auditReceipt",
+        "height": 180,
+        "width": 460,
+        "color": 3
+      },
+      "id": "cbc0d8cd-5c4c-4a1b-8bdc-45165f3d0b6c",
+      "name": "Warning - log columns",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4340,
+        0
       ]
     }
   ],
   "connections": {
-    "Manual Trigger": {
+    "Dry run with sample data (no accounts)": {
       "main": [
         [
           {
-            "node": "Run Counterparty Risk Check",
+            "node": "Mark dry run",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Webhook": {
+    "Screen the vendor list now": {
       "main": [
         [
           {
-            "node": "Run Counterparty Risk Check",
+            "node": "Mark live run",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Run Counterparty Risk Check": {
+    "Re-screen every Monday": {
       "main": [
         [
           {
-            "node": "Normalize Risk Parent and Receipt",
+            "node": "Mark live run",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Normalize Risk Parent and Receipt": {
+    "Vendor submitted by webhook": {
       "main": [
         [
           {
-            "node": "Google Sheets Append Audit Receipt",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Filter HIGH_RISK REVIEW or Non-CLEAR",
+            "node": "Mark webhook request",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Filter HIGH_RISK REVIEW or Non-CLEAR": {
+    "Mark dry run": {
       "main": [
         [
           {
-            "node": "Slack Alert on Flagged Counterparty",
+            "node": "Screening settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark live run": {
+      "main": [
+        [
+          {
+            "node": "Screening settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark webhook request": {
+      "main": [
+        [
+          {
+            "node": "Screening settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Screening settings": {
+      "main": [
+        [
+          {
+            "node": "Check screening settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check screening settings": {
+      "main": [
+        [
+          {
+            "node": "Settings valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings valid?": {
+      "main": [
+        [
+          {
+            "node": "Dry run?",
             "type": "main",
             "index": 0
           }
         ],
-        []
+        [
+          {
+            "node": "Describe the problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dry run?": {
+      "main": [
+        [
+          {
+            "node": "Load sample screening results and log",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Route vendor source",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load sample screening results and log": {
+      "main": [
+        [
+          {
+            "node": "Compare with screening log and route verdicts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route vendor source": {
+      "main": [
+        [
+          {
+            "node": "Build screening request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read vendor list from Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build screening request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read vendor list from Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Build screening request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build screening request": {
+      "main": [
+        [
+          {
+            "node": "Any companies to screen?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any companies to screen?": {
+      "main": [
+        [
+          {
+            "node": "Screen companies with Apify",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nothing to screen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Screen companies with Apify": {
+      "main": [
+        [
+          {
+            "node": "Screening call ok?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Screening call ok?": {
+      "main": [
+        [
+          {
+            "node": "Read screening log",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Describe the problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read screening log": {
+      "main": [
+        [
+          {
+            "node": "Screening log readable?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Screening log readable?": {
+      "main": [
+        [
+          {
+            "node": "Compare with screening log and route verdicts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Describe the problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare with screening log and route verdicts": {
+      "main": [
+        [
+          {
+            "node": "Any screening results?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any screening results?": {
+      "main": [
+        [
+          {
+            "node": "Dry run (skip writes)?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Describe the problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dry run (skip writes)?": {
+      "main": [
+        [
+          {
+            "node": "Dry-run preview (nothing is written)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append results to screening log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append results to screening log": {
+      "main": [
+        [
+          {
+            "node": "Screening log write ok?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Screening log write ok?": {
+      "main": [
+        [
+          {
+            "node": "Build compliance summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Describe the problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build compliance summary": {
+      "main": [
+        [
+          {
+            "node": "Summary: dry run?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summary: dry run?": {
+      "main": [
+        [
+          {
+            "node": "Dry-run preview (nothing is written)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Called by webhook?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Called by webhook?": {
+      "main": [
+        [
+          {
+            "node": "Return screening results to caller",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Anything needs attention?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything needs attention?": {
+      "main": [
+        [
+          {
+            "node": "Alert compliance channel on Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No new flags, nothing to send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert compliance channel on Slack": {
+      "main": [
+        [
+          {
+            "node": "Email compliance summary with Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Describe the problem": {
+      "main": [
+        [
+          {
+            "node": "Problem during dry run?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Problem during dry run?": {
+      "main": [
+        [
+          {
+            "node": "Dry-run problem preview",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Post screening problem alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When this workflow errors": {
+      "main": [
+        [
+          {
+            "node": "Post workflow error alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },

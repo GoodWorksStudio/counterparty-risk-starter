@@ -135,16 +135,17 @@ Full dataset rows are in `sample-output.json`.
 - `sample-output.json` — dataset rows, including `complianceReceiptMarkdown`
 - `sample-output.csv` — the same verified rows as flat columns
 - `llms.txt` — short factual summary for AI search and assistants
-- `n8n-workflow.json` — import into n8n: Manual Trigger or Webhook → Counterparty Risk Check → normalize risk, parent, and audit receipt → Google Sheets audit log, and Slack when the verdict is not CLEAR
+- `n8n-workflow.json` — import into n8n: dry-run, manual, weekly or webhook trigger → settings → vendor list → Counterparty Risk Check → compare each verdict with the screening log → append every result → Slack and email only for new or changed flags, with error alerts
 - `make-blueprint-guide.md` — 3-step Make.com setup
 - `mcp-config.json` — Apify MCP config pinned to this Actor
 
 ## n8n
 
-1. Import `n8n-workflow.json`. The sticky note on the canvas repeats this setup.
-2. In **Run Counterparty Risk Check**, choose credential type Header Auth and select or create **Apify Bearer Auth**. Set the header name to `Authorization` and the value to `Bearer` followed by your own Apify API token. Do not paste the token into a node parameter.
-3. Connect Google Sheets on **Google Sheets Append Audit Receipt** and Slack on **Slack Alert on Flagged Counterparty**. The sheet stores every screened company. Slack fires when the verdict is REVIEW, HIGH_RISK, INCOMPLETE, or otherwise not CLEAR.
-4. Use **Manual Trigger** to test the prefilled Google LLC / Bank Mellat input. A webhook POST can send its own `companyName` or `companies` body.
+1. Import `n8n-workflow.json`. The sticky notes on the canvas hold the full setup.
+2. Click **Dry run with sample data (no accounts)** to see the verdict routes without credentials.
+3. For live runs, add an Apify Header Auth credential on **Screen companies with Apify** (header `Authorization`, value `Bearer` plus your own Apify API token), and connect Google Sheets, Slack and Gmail.
+4. In **Screening settings**, list companies in `companiesToScreen` (or set `vendorSource` to `sheet`), and replace the audit sheet, Slack and email placeholders. Create the Screening log tab with this header row: companyKey, companyName, country, riskVerdict, previousVerdict, change, riskScore, verdictReasons, matchEvidence, lei, leiLegalName, directParent, ultimateParent, failedSources, screenedAtUtc, screeningStatus, auditReceipt.
+5. Set `dryRun` to false and test. A webhook POST can send `companyName` or a `companies` list and receives the results as JSON.
 
 ## MCP
 
