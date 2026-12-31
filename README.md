@@ -1,5 +1,7 @@
 # Counterparty Risk Check – starter kit
 
+More Good Works Studio tools & free sample: https://goodworksstudio.github.io
+
 ![Demo: Counterparty Risk Check, CLEAR vs HIGH_RISK](https://raw.githubusercontent.com/GoodWorksStudio/counterparty-risk-starter/main/demo.gif)
 
 By **Good Works Studio**.
